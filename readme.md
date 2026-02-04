@@ -1,3 +1,5 @@
+![1770209167494](https://github.com/user-attachments/assets/40eef2d1-30c4-4422-82fb-b1c044988802)
+
 # 📟 ESPHome – Afficheur Énergie & Batterie (Shelly / MS-A2 / MQTT) independant de toutes domotique
 
 Afficheur ESPHome basé sur un écran 20 x 240 2.8" LCD (CYD) Resistif permettant de visualiser en temps réel :
