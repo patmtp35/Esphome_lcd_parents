@@ -1,0 +1,5 @@
+# Ne jamais publier les secrets ni le cache de compilation
+secrets.yaml
+esphome/secrets.yaml
+.esphome/
+*.bin

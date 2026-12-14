@@ -17,8 +17,8 @@ substitutions:
 # #####################################################################  
   # mqtt_broker: 192.168.3.230 # pat
   mqtt_broker: 192.168.1.230 # Parent
-  mqtt_user: "admin"
-  mqtt_password: "170671PF!"
+  mqtt_user: !secret mqtt_user
+  mqtt_password: !secret mqtt_password
   topic_shelly_em_status: "shellies/shellyem/status"
   #topic_solar_power: "shellyem/solar/power"
   #topic_edf_power: "shellyem/edf/power"
