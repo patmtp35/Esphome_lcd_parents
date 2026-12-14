@@ -1,161 +1,48 @@
 #####################################################
-# lcd-parents V5 : ESP32-2432S028R (CYD, 240x320 portrait)
-# Toutes les données viennent de Home Assistant (API ESPHome).
-# Plus de HTTP Shelly, plus de MQTT, plus de parsing JSON.
-# Présence BLE (optionnelle, voir README) : bloc esp32_ble_tracker en bas + 2 ble_presence.
-# Ancienne version MQTT/HTTP : esphome/legacy/
+# version: 3.0
+# Météo: JSON unique 
+# shelly EM GEN1: Lecture du json et extraction des data http://ip_shelly/status
+# F1atb: recuperation des datas via mqtt
+# Hoymiles MS-A2: recuperation des datas via MQTT   
+# (Le reste inchangé)
 #####################################################
+# Pense bete serveur Mqtt 192.168.1.230 avec script meto dessus voir mon githu
+######################################################
 substitutions:
-  device_name: lcd-parentsv3
-  friendly_name: "lcd_parentsv3"
-  appversion: "5.1.0"
-  device_description: "Lcd Display Parents V3 : HA (Shelly, F1ATB, MS-A2, Météo-France) + soleil"
+  shelly_edf_index: "1"
+  shelly_solar_index: "0"
+  shelly_em_ip: 192.168.1.38 # parent
+  # shelly_em_ip: 192.168.3.36 # pat
+  shelly_em_url: "http://${shelly_em_ip}/status"
+# #####################################################################  
+  # mqtt_broker: 192.168.3.230 # pat
+  mqtt_broker: 192.168.1.230 # Parent
+  mqtt_user: !secret mqtt_user
+  mqtt_password: !secret mqtt_password
+  topic_shelly_em_status: "shellies/shellyem/status"
+  #topic_solar_power: "shellyem/solar/power"
+  #topic_edf_power: "shellyem/edf/power"
+  topic_f1atb_state: "homeassistant/routeur_rms_state"
+  topic_msa2_quick: !secret topic_msa2_quick
+  topic_msa2_system: !secret topic_msa2_system
+  topic_msa2_slave_quick: !secret topic_msa2_slave_quick 
+  topic_meteo: "home/lcdmeteo"
+# ########################################################################
+  device_name: lcd-parents
+  friendly_name: "lcd_parent"
+  appversion: "3.0.0"
+  #id_prefix: "lcd_parent"
+  #sensor_prefix: "lcd_parent"
+  #######################################
+  device_description: "Lcd Display Parent Autonome : Heure + Linky + Weather + soleil + F1atb + Hoymiles MS-A2"
   projectname: "Pat.LCD_CYD 320*240 Portait"
-
-  # ---- Coordonnées (lever / coucher du soleil, calcul local)
-  latitude: !secret latitude
-  longitude: !secret longitude
-
-  # ---- Entités Home Assistant
-  ha_meteo_temp: sensor.meteo_france_forecast_for_city_beziers_languedoc_roussillon_34_fr_beziers_temperature
-  ha_meteo_hum: sensor.meteo_france_forecast_for_city_beziers_languedoc_roussillon_34_fr_beziers_humidity
-  ha_p3h_temp: sensor.meteo_3h_temperature
-  ha_p3h_cond: sensor.meteo_3h_condition
-
-  ha_solar_power: sensor.solaire_puissance        # W, positif = production
-  ha_solar_total: sensor.solaire_energie          # kWh
-  ha_edf_power: sensor.edf_puissance              # W, négatif = injection
-  ha_edf_total: sensor.edf_energie                # kWh
-
-  ha_f1_open: sensor.routeur_radiateur_raditeur_garage_ouverture      # %
-  ha_f1_active: binary_sensor.routeur_radiateur_raditeur_garage_actif
-  ha_f1_duree_h: sensor.routeur_radiateur_raditeur_garage_duree_equiv # HEURES équivalentes pleine puissance
-
-  ha_batt_p_a: sensor.garage_msa_280024270550_bat_power
-  ha_batt_p_b: sensor.garage_msa_280024270103_bat_power
-  ha_batt_soc_a: sensor.garage_msa_280024270550_soc
-  ha_batt_soc_b: sensor.garage_msa_280024270103_soc
-
-  # ---- Réglages à vérifier
-  # Sens de bat_power : "1.0" = positif = DECHARGE (convention de l'ancien écran).
-  # Si l'écran affiche CHARGE pendant une décharge, mettre "-1.0".
-  batt_sign: "1.0"
-  # Puissance nominale du radiateur piloté par le F1ATB (W).
-  # "0" = inconnue : l'énergie routée s'affiche "--" (aucune valeur inventée).
-  # Sinon : énergie routée estimée = heures équivalentes x cette puissance.
-  # Quand la prise connectée avec mesure de conso sera là, remplacer cette
-  # estimation par ses entités (puissance et énergie réelles).
-  radiateur_w: "0"
-
-  # ---- Présence BLE des téléphones Android (iBeacon émis par l'appli HA Companion)
-  # Sur CHAQUE téléphone : Companion > Paramètres > Capteurs > BLE Transmitter :
-  # activer, puis régler Identifiant (UUID) / Major / Minor avec les valeurs ci-dessous
-  # (si ces champs ne sont pas modifiables, reporter ici les valeurs affichées).
-  # Même UUID pour les deux téléphones, Major différent.
-  ble_uuid: "668d8960-d9df-4a73-9195-d316277621ad"
-  ble_major_1: "1"        # téléphone 1 (Papa)
-  ble_minor_1: "1"
-  ble_major_2: "2"        # téléphone 2 (Maman)
-  ble_minor_2: "1"
-
-###############################################################################
-## COULEURS ET FONTES
-###############################################################################
-
-color:
-  - id: my_orange
-    red: 100%
-    green: 65%
-    blue: 0%
-  - id: my_red
-    red: 100%
-    green: 0%
-    blue: 0%
-  - id: my_yellow
-    red: 100%
-    green: 100%
-    blue: 0%
-  - id: my_green
-    red: 0%
-    green: 100%
-    blue: 0%
-  - id: my_blue
-    red: 0%
-    green: 0%
-    blue: 100%
-  - id: my_grey
-    red: 50%
-    green: 50%
-    blue: 50%
-  - id: my_white
-    red: 100%
-    green: 100%
-    blue: 100%
-  - id: my_black
-    red: 0%
-    green: 0%
-    blue: 0%
-  - id: my_cyan
-    red: 0%
-    green: 100%
-    blue: 100%
-
-font:
-  - file: "fonts/boldfont.ttf"
-    id: megasm_boldfont
-    size: 10
-    glyphs: &txt_glyphs
-      - "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÀÂÄÇÉÈÊËÎÏÔÖÙÛÜàâäçéèêëîïôöùûü %°:.,-+"
-
-  - file: "fonts/boldfont.ttf"
-    id: verysm_boldfont
-    size: 15
-    glyphs: *txt_glyphs
-
-  - file: "fonts/boldfont.ttf"
-    id: small_boldfont
-    size: 25
-    glyphs: *txt_glyphs
-
-  - file: "fonts/boldfont.ttf"
-    id: med1_boldfont
-    size: 35
-    glyphs: *txt_glyphs
-
-  - file: "fonts/boldfont.ttf"
-    id: big_boldfont
-    size: 60
-    glyphs: *txt_glyphs
-
-  - file: "fonts/materialdesignicons-webfont.ttf"
-    id: font_mdi_small
-    size: 20
-    glyphs: &mdi_glyphs
-      - "\U000F0590" # cloudy
-      - "\U000F0597" # rainy
-      - "\U000F0598" # snowy
-      - "\U000F0599" # sunny
-      - "\U000F067E" # lightning-rainy
-      - "\U000F092E" # wifi-strength-off
-      - "\U000F091F" # wifi-strength-1
-      - "\U000F0922" # wifi-strength-2
-      - "\U000F0928" # wifi-strength-4
-      - "\U000F0079" # battery
-      - "\U000F02DC" # home
-      - "\U000F03E4" # pause
-      - "\U000F04E1" # arrow-left-right
-      - "\U000F0141" # chevron-left
-      - "\U000F0142" # chevron-right
-
-  - file: "fonts/materialdesignicons-webfont.ttf"
-    id: font_mdi_medium
-    size: 40
-    glyphs: *mdi_glyphs
-
+# ==================================================
+packages:
+  basedisplay: !include .basedisplay.yaml
 # ==================================================
 
 esphome:
-  name: lcd-parentv3
+  name: ${friendly_name}
   friendly_name: ${friendly_name}
   comment: ${device_description}
   project:
@@ -164,17 +51,12 @@ esphome:
   on_boot:
     priority: -100
     then:
-      - script.execute: apply_backlight
+      - script.execute: update_ui_values
 
 esp32:
   board: esp32dev
   framework:
-    # ESP-IDF (défaut ESPHome depuis 2026.1) : plus de RAM libre qu'Arduino.
-    type: esp-idf
-    advanced:
-      flash_chip: generic          # économise de l'IRAM (utile avec le BLE)
-      minimum_chip_revision: "3.0" # puce rev 3.0 détectée dans les logs
-      sram1_as_iram: true          # +40 Ko d'IRAM (bootloader compatible)
+    type: arduino
 
 wifi:
   networks:
@@ -182,63 +64,57 @@ wifi:
     - ssid: !secret wifi_papa1
       password: !secret wifi_papapswd1
       priority: 1
-      manual_ip:
-        static_ip: 192.168.1.42
-        gateway: 192.168.1.1
-        subnet: 255.255.255.0
-        dns1: 192.168.1.1      
+
     ### maison
     - ssid: !secret wifi_papa2
       password: !secret wifi_papapswd2
       priority: 0
-      manual_ip:
-        static_ip: 192.168.1.42
-        gateway: 192.168.1.1
-        subnet: 255.255.255.0
-        dns1: 192.168.1.1
-  # manual_ip est global : l'IP ci-dessous doit être valable sur LES DEUX SSID
-  # (même sous-réseau). Sinon retirer un SSID.
+
   manual_ip:
-    static_ip: 192.168.1.42
+    static_ip: 192.168.1.41
     gateway: 192.168.1.1
     subnet: 255.255.255.0
     dns1: 192.168.1.1
-  power_save_mode: none   # écran toujours alimenté, et nécessaire pour le BLE
+
+
+# wifi:
+#   ssid: !secret wifi_ssid
+#   password: !secret wifi_password
+#   ap:
+#     ssid: "${device_name}_AP"
 
 logger:
   level: INFO
 
-debug:
-  update_interval: 60s
-
-# API ESPHome <-> Home Assistant : unique source de données.
-api:
-  
-  reboot_timeout: 0s          # ne JAMAIS redémarrer l'écran si HA est indisponible
-  on_client_disconnected:
-    then:
-      - script.execute: ha_lost
-
 ota:
   - platform: esphome
+
+http_request:
+  id: http_request0
+  useragent: esphome/shelly-em
+  timeout: 3s
+  verify_ssl: false
+
+captive_portal:
+
+web_server:
+  port: 80
+
+mqtt:
+  broker: ${mqtt_broker}
+  username: ${mqtt_user}
+  password: ${mqtt_password}
+  discovery: false
+  # Optionnel (debug) :
+  # on_connect:
+  #   then:
+  #     - lambda: |-
+  #         ESP_LOGI("MQTT", "ESPHome connected to MQTT broker");
 
 time:
   - platform: sntp
     id: heure_locale
     timezone: Europe/Paris
-    on_time:
-      - seconds: 0
-        minutes: 0
-        hours: 0
-        then:
-          - lambda: |-
-              id(solar_max_day) = 0;
-
-# Lever / coucher du soleil (calcul local)
-sun:
-  id: sun_comp
-  latitude: ${latitude}°
-  longitude: ${longitude}°
 
 # ==================================================
 # ==================== SPI =========================
@@ -269,13 +145,13 @@ light:
     output: lcd_backlight
     id: backlight
     restore_mode: ALWAYS_ON
-    default_transition_length: 0s
 
 # ==================================================
-# =============== IMAGES ===========================
+# =============== SPRITE ===========================
 # ==================================================
 
 image:
+  
   - file: "img/battery_1.png"
     id: battery_img
     type: RGB565
@@ -284,7 +160,7 @@ image:
   - file: "img/acova.png"
     id: img_acova
     type: RGB565
-    resize: 40x40
+    resize: 40x40  
 
   - file: "img/sunrise.png"
     id: img_sunrise
@@ -304,14 +180,14 @@ image:
   - file: "img/solaire.png"
     id: img_solaire
     type: RGB565
-    resize: 40x40
-
+    resize: 40x40    
 # ==================================================
 # ================== GLOBALS =======================
 # ==================================================
 
 globals:
-  # ----- Pages / tactile -----
+
+  # ----- Gestion pages -----
   - id: ui_page
     type: int
     initial_value: '0'
@@ -320,227 +196,588 @@ globals:
     type: uint32_t
     initial_value: '0'
 
-  - id: touch_wake_until
-    type: uint32_t
-    initial_value: '0'
-
-  - id: touch_active
-    type: bool
-    initial_value: 'false'
-
-  - id: touch_was_dark
-    type: bool
-    initial_value: 'false'
-
-  # ----- Rétroéclairage -----
-  - id: bl_cur_level
-    type: float
-    initial_value: '-1.0'
-
-  - id: bl_new_level
-    type: float
-    initial_value: '1.0'
-
-  # ----- Puissance solaire max du jour -----
-  - id: solar_max_day
+  - id: f1atb_power_max_day
     type: float
     initial_value: '0'
 
-  # ----- Graphique (buffer circulaire, 190 points x 5 s = ~16 min) -----
+  # ----- Graphique (buffer circulaire) -----
   - id: g_idx
     type: int
     initial_value: '0'
 
   - id: g_solar
-    type: float[190]
+    type: float[120]
 
   - id: g_edf_pos
-    type: float[190]
+    type: float[120]
 
   - id: g_edf_neg
-    type: float[190]
+    type: float[120]
 
   - id: g_batt_pos
-    type: float[190]
+    type: float[120]
 
   - id: g_batt_neg
-    type: float[190]
+    type: float[120]
+
+
+  - id: solar_power
+    type: float
+    initial_value: 'NAN'
+
+  - id: solar_total
+    type: float
+    initial_value: 'NAN'
+
+  - id: edf_power
+    type: float
+    initial_value: 'NAN'
+
+  - id: edf_total
+    type: float
+    initial_value: 'NAN'
+
+  - id: touch_wake_until
+    type: uint32_t
+    initial_value: '0'
+
+  - id: wifi_icon
+    type: std::string
+    initial_value: '"󰤮"'
+  - id: wifi_color
+    type: Color
+    initial_value: 'Color(255,0,0)'
+
+  - id: solar_color
+    type: Color
+    initial_value: 'Color(128,128,128)'
+  - id: edf_color
+    type: Color
+    initial_value: 'Color(255,0,0)'
+
+  - id: batt_color
+    type: Color
+    initial_value: 'Color(128,128,128)'
+
+  - id: batt_state_fr
+    type: std::string
+    initial_value: '"---"'
+
+  - id: batt_icon
+    type: std::string
+    initial_value: '"⏸️"'
+
+  - id: f1atb_power_color
+    type: Color
+    initial_value: 'Color(255,0,0)'
 
 # ==================================================
 # ================= TEXT SENSORS ===================
 # ==================================================
 
 text_sensor:
-  # Condition prévue à +3h (anglais HA : rainy, cloudy, sunny, partlycloudy, pouring, snowy, lightning-rainy, fog...)
-  - platform: homeassistant
-    id: meteo_f0_desc
-    entity_id: ${ha_p3h_cond}
-    internal: true
 
   - platform: template
-    id: sunrise_hm
-    internal: true
-    update_interval: 60s
+    id: meteo_f0_desc
     lambda: |-
-      auto t = id(sun_comp).sunrise(-0.833);
-      if (!t.has_value()) return {};
-      return t->strftime("%H:%M");
+      if (id(meteo_json).state.empty()) return {};
+      auto j = parse_json(id(meteo_json).state);
+      if (!j.is<JsonObject>()) return {};
+
+      auto fc = j["forecast"];
+      if (!fc.is<JsonObject>()) return {};
+
+      if (!fc["0"].is<JsonObject>()) return {};
+      return std::string(fc["0"]["desc"] | "");
+
+  - platform: mqtt_subscribe
+    id: msa2_quick_json
+    topic: ${topic_msa2_quick}
+
+  - platform: mqtt_subscribe
+    id: msa2_system_json
+    topic: ${topic_msa2_system}
+    on_value:
+      then:
+        - script.execute: update_ui_values
+
+  - platform: mqtt_subscribe
+    id: f1atb_json
+    topic: ${topic_f1atb_state}
+
+  # METEO JSON (OpenWeatherMap complet) - JSON unique
+  - platform: mqtt_subscribe
+    id: meteo_json
+    topic: ${topic_meteo}
+    on_value:
+     then:
+       - component.update: sunrise_hm
+       - component.update: sunset_hm
+       - component.update: meteo_desc
+       - component.update: meteo_temp
+       - component.update: meteo_f3h_temp
+       - component.update: meteo_f0_temp
+       - component.update: meteo_f0_desc
+       - component.update: meteo_humidity
+
+  # Sunrise/Sunset HH:MM (conversion UNIX + timezone du JSON)
+  - platform: template
+    id: sunrise_hm
+    lambda: |-
+      if (id(meteo_json).state.empty()) return {};
+      auto j = parse_json(id(meteo_json).state);
+      if (!j.is<JsonObject>()) return {};
+
+      auto cur = j["current"];
+      if (!cur.is<JsonObject>()) return {};
+
+      long ts = cur["sys"]["sunrise"] | 0;
+      int tz  = j["timezone"] | 3600;
+      if (ts == 0) return {};
+
+      time_t t = ts + tz;
+      struct tm *tm = gmtime(&t);
+      char buf[6];
+      snprintf(buf, sizeof(buf), "%02d:%02d", tm->tm_hour, tm->tm_min);
+      return std::string(buf);
 
   - platform: template
     id: sunset_hm
-    internal: true
-    update_interval: 60s
     lambda: |-
-      auto t = id(sun_comp).sunset(-0.833);
-      if (!t.has_value()) return {};
-      return t->strftime("%H:%M");
+      if (id(meteo_json).state.empty()) return {};
+      auto j = parse_json(id(meteo_json).state);
+      if (!j.is<JsonObject>()) return {};
 
+      auto cur = j["current"];
+      if (!cur.is<JsonObject>()) return {};
+
+      long ts = cur["sys"]["sunset"] | 0;
+      int tz  = j["timezone"] | 3600;
+      if (ts == 0) return {};
+
+      time_t t = ts + tz;
+      struct tm *tm = gmtime(&t);
+      char buf[6];
+      snprintf(buf, sizeof(buf), "%02d:%02d", tm->tm_hour, tm->tm_min);
+      return std::string(buf);
+
+  - platform: template
+    id: meteo_desc
+    lambda: |-
+      if (id(meteo_json).state.empty()) return {};
+      auto j = parse_json(id(meteo_json).state);
+      if (!j.is<JsonObject>()) return {};
+
+      auto cur = j["current"];
+      if (!cur.is<JsonObject>()) return {};
+
+      return std::string(cur["weather"][0]["description"] | "---");
+
+ # ==================== Batterie MS-A2
+  - platform: mqtt_subscribe
+    id: msa2_slave_quick_json
+    topic: ${topic_msa2_slave_quick}
+    on_value:
+      then:
+        - script.execute: update_ui_values
+####################################################
+# Text sensors Web
+
+  # ===== BATTERIE =====
+  - platform: template
+    name: "Batterie – État"
+    icon: "mdi:battery-sync"
+    lambda: |-
+      return id(batt_state_fr);
+
+  - platform: template
+    name: "Flux Batterie"
+    icon: "mdi:swap-horizontal"
+    lambda: |-
+      float p = id(batt_power_total).state;
+      if (isnan(p)) return std::string("Inconnu");
+      if (p > 50) return std::string("Batterie → Maison");
+      if (p < -50) return std::string("Maison → Batterie");
+      return std::string("Veille");
+
+  # ===== MÉTÉO =====
+  - platform: template
+    name: "Météo – Description"
+    icon: "mdi:weather-partly-cloudy"
+    lambda: |-
+      return id(meteo_f0_desc).state;        
 # ==================================================
 # ================== SENSORS =======================
 # ==================================================
 
 sensor:
-  # ---------------- Météo-France (HA) ----------------
-  - platform: homeassistant
-    id: meteo_temp
-    entity_id: ${ha_meteo_temp}
-    internal: true
 
-  - platform: homeassistant
+  # ---------------- Meteo --------------------
+
+  - platform: template
     id: meteo_humidity
-    entity_id: ${ha_meteo_hum}
-    internal: true
+    unit_of_measurement: "%"
+    lambda: |-
+      if (id(meteo_json).state.empty()) return NAN;
+      auto j = parse_json(id(meteo_json).state);
+      if (!j.is<JsonObject>()) return NAN;
 
-  - platform: homeassistant
+      auto cur = j["current"];
+      if (!cur.is<JsonObject>()) return NAN;
+
+      return cur["main"]["humidity"] | NAN;
+
+  - platform: template
+    id: meteo_f3h_temp
+    unit_of_measurement: "°C"
+    lambda: |-
+      if (id(meteo_json).state.empty()) return NAN;
+      auto j = parse_json(id(meteo_json).state);
+      if (!j.is<JsonObject>()) return NAN;
+      auto fc = j["forecast"];
+      if (!fc.is<JsonObject>()) return NAN;
+      // +3h réel
+      return fc["1"]["temp"] | NAN;
+
+  - platform: template
+    id: meteo_temp
+    unit_of_measurement: "°C"
+    lambda: |-
+      if (id(meteo_json).state.empty()) return NAN;
+      auto j = parse_json(id(meteo_json).state);
+      if (!j.is<JsonObject>()) return NAN;
+
+      auto cur = j["current"];
+      if (!cur.is<JsonObject>()) return NAN;
+
+      return cur["main"]["temp"] | NAN;
+
+  - platform: template
     id: meteo_f0_temp
-    entity_id: ${ha_p3h_temp}
-    internal: true
+    unit_of_measurement: "°C"
+    lambda: |-
+      if (id(meteo_json).state.empty()) return NAN;
+      auto j = parse_json(id(meteo_json).state);
+      if (!j.is<JsonObject>()) return NAN;
 
-  # ---------------- Shelly EM (via HA) ----------------
-  - platform: homeassistant
-    id: solar_power_sensor
-    entity_id: ${ha_solar_power}
+      auto fc = j["forecast"];
+      if (!fc.is<JsonObject>()) return NAN;
+
+      if (!fc["0"].is<JsonObject>()) return NAN;
+      return fc["0"]["temp"] | NAN;
+
+  # -------- MS-A2 --------
+  - platform: template
     internal: true
+    id: batt_soc
+    lambda: |-
+      if (id(msa2_quick_json).state.empty()) return NAN;
+      auto j = parse_json(id(msa2_quick_json).state);
+      if (!j.is<JsonObject>()) return NAN;
+
+      auto get_f = [&](JsonVariant v) -> float {
+        if (v.is<float>()) return v.as<float>();
+        if (v.is<const char*>()) return atof(v.as<const char*>());
+        return NAN;
+      };
+
+      return get_f(j["soc"]);
+
+  - platform: template
+    internal: true
+    id: batt_power
+    lambda: |-
+      if (id(msa2_quick_json).state.empty()) return NAN;
+      auto j = parse_json(id(msa2_quick_json).state);
+      if (!j.is<JsonObject>()) return NAN;
+
+      auto get_f = [&](JsonVariant v) -> float {
+        if (v.is<float>()) return v.as<float>();
+        if (v.is<const char*>()) return atof(v.as<const char*>());
+        return NAN;
+      };
+
+      return get_f(j["bat_p"]);
+      
+  - platform: template
+    internal: true
+    id: batt_power_total
+    lambda: |-
+      float p_m = id(batt_power).state;
+      float p_s = NAN;
+
+      if (!id(msa2_slave_quick_json).state.empty()) {
+        auto j = parse_json(id(msa2_slave_quick_json).state);
+        if (j.is<JsonObject>()) {
+
+          auto get_f = [&](JsonVariant v) -> float {
+            if (v.is<float>()) return v.as<float>();
+            if (v.is<const char*>()) return atof(v.as<const char*>());
+            return NAN;
+          };
+
+          p_s = get_f(j["bat_p"]);
+        }
+      }
+
+      if (isnan(p_m)) return p_s;
+      if (isnan(p_s)) return p_m;
+      return p_m + p_s;
+
+
+  - platform: template
+    internal: true
+    id: batt_soc_total
+    lambda: |-
+      // 1) SOC système du maître (prioritaire)
+      if (!id(msa2_system_json).state.empty()) {
+        auto j = parse_json(id(msa2_system_json).state);
+        if (j.is<JsonObject>() && j["sys_soc"].is<float>()) {
+          return j["sys_soc"].as<float>();
+        }
+      }
+
+      // 2) fallback moyenne maître + esclave
+      float s_m = id(batt_soc).state;
+      float s_s = NAN;
+
+      if (!id(msa2_slave_quick_json).state.empty()) {
+        auto j = parse_json(id(msa2_slave_quick_json).state);
+        if (j.is<JsonObject>()) {
+          if (j["soc"].is<const char*>())
+            s_s = atof(j["soc"].as<const char*>());
+        }
+      }
+
+      if (isnan(s_m)) return s_s;
+      if (isnan(s_s)) return s_m;
+      return (s_m + s_s) / 2.0f;
+  - platform: template
+    internal: true
+    id: batt_charge_today
+    unit_of_measurement: "kWh"
+    lambda: |-
+      if (id(msa2_system_json).state.empty()) return NAN;
+      auto j = parse_json(id(msa2_system_json).state);
+      if (!j.is<JsonObject>()) return NAN;
+      return (j["chg_e"] | 0) / 1000.0;
+
+  - platform: template
+    internal: true
+    id: batt_discharge_today
+    unit_of_measurement: "kWh"
+    lambda: |-
+      if (id(msa2_system_json).state.empty()) return NAN;
+      auto j = parse_json(id(msa2_system_json).state);
+      if (!j.is<JsonObject>()) return NAN;
+      return (j["dchg_e"] | 0) / 1000.0;
+
+  # -------- F1ATB --------
+  - platform: template
+    internal: true
+    id: f1atb_triac_power
+    lambda: |-
+      if (id(f1atb_json).state.empty()) return NAN;
+      auto j = parse_json(id(f1atb_json).state);
+      if (!j.is<JsonObject>()) return NAN;
+      return j["PuissanceS_T"] | NAN;
     on_value:
       then:
         - lambda: |-
-            if (!isnan(x) && x > id(solar_max_day)) {
-              id(solar_max_day) = x;
+            if (!isnan(x) && x > id(f1atb_power_max_day)) {
+              id(f1atb_power_max_day) = x;
             }
+        - script.execute: update_ui_values
 
-  - platform: homeassistant
-    id: edf_power_sensor
-    entity_id: ${ha_edf_power}
+
+  - platform: template
     internal: true
+    id: f1atb_triac_duration
+    lambda: |-
+      if (id(f1atb_json).state.empty()) return NAN;
+      auto j = parse_json(id(f1atb_json).state);
+      if (!j.is<JsonObject>()) return NAN;
+      return j["Duree_Triac"] | NAN;
 
-  - platform: homeassistant
-    id: solar_total_sensor
-    entity_id: ${ha_solar_total}
+  - platform: template
     internal: true
+    id: f1atb_triac_energy
+    lambda: |-
+      if (id(f1atb_json).state.empty()) return NAN;
+      auto j = parse_json(id(f1atb_json).state);
+      if (!j.is<JsonObject>()) return NAN;
+      return j["EnergieJour_T_Injectee"] | NAN;
 
-  - platform: homeassistant
-    id: edf_total_sensor
-    entity_id: ${ha_edf_total}
+  - platform: template
     internal: true
-
-  # ---------------- F1ATB (via HA) ----------------
-  - platform: homeassistant
     id: f1atb_triac_open_pct
-    entity_id: ${ha_f1_open}
-    internal: true
-
-  - platform: homeassistant
-    id: f1atb_duree_h
-    entity_id: ${ha_f1_duree_h}
-    internal: true
-
-  # ---------------- Batteries MS-A2 (via HA, MQTT local) ----------------
-  - platform: homeassistant
-    id: batt_p_a
-    entity_id: ${ha_batt_p_a}
-    internal: true
-
-  - platform: homeassistant
-    id: batt_p_b
-    entity_id: ${ha_batt_p_b}
-    internal: true
-
-  - platform: homeassistant
-    id: batt_soc_a
-    entity_id: ${ha_batt_soc_a}
-    internal: true
-
-  - platform: homeassistant
-    id: batt_soc_b
-    entity_id: ${ha_batt_soc_b}
-    internal: true
-
-  # Somme des deux batteries (positif = décharge si batt_sign = 1.0)
-  - platform: template
-    id: batt_power_total
-    internal: true
-    update_interval: 1s
     lambda: |-
-      float a = id(batt_p_a).state;
-      float b = id(batt_p_b).state;
-      if (isnan(a) && isnan(b)) return NAN;
-      float s = (isnan(a) ? 0.0f : a) + (isnan(b) ? 0.0f : b);
-      return s * ${batt_sign};
-
-  # SOC moyen des deux batteries
-  - platform: template
-    id: batt_soc_total
-    internal: true
-    update_interval: 1s
-    lambda: |-
-      float a = id(batt_soc_a).state;
-      float b = id(batt_soc_b).state;
-      if (isnan(a) && isnan(b)) return NAN;
-      if (isnan(a)) return b;
-      if (isnan(b)) return a;
-      return (a + b) / 2.0f;
-
-  # Surveillance mémoire (CYD sans PSRAM) : à regarder dans HA après le BLE
-  - platform: debug
-    free:
-      name: "Heap libre"
-    block:
-      name: "Plus gros bloc libre"
+      if (id(f1atb_json).state.empty()) return NAN;
+      auto j = parse_json(id(f1atb_json).state);
+      if (!j.is<JsonObject>()) return NAN;
+      return j["Ouverture_Triac"] | NAN;
 
   - platform: wifi_signal
     id: wifi_signal_pct
-    internal: true
     update_interval: 60s
     filters:
-      - lambda: return std::min(std::max(2.0f * (x + 100.0f), 0.0f), 100.0f);
+      - lambda: return min(max(2 * (x + 100.0), 0.0), 100.0);
+    on_value:
+      then:
+        - script.execute: update_ui_values
+
+# =============  Shelly ================================
+
+  - platform: template
+    id: solar_power_sensor
+    name: "Solar Power"
+    unit_of_measurement: "W"
+    update_interval: never
+
+  - platform: template
+    id: edf_power_sensor
+    name: "EDF Power"
+    unit_of_measurement: "W"
+    update_interval: never
+
+  - platform: template
+    id: solar_total_sensor
+    name: "Solar Energy Total"
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+    accuracy_decimals: 2
+    update_interval: never
+
+  - platform: template
+    id: edf_total_sensor
+    name: "EDF Energy Total"
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+    accuracy_decimals: 2
+    update_interval: never
+####################################################
+# sensors web
+#####################################################
+# =============== WEB DASHBOARD =====================
+# (mode autonome – mobile friendly)
+#####################################################
+
+  # ===== CONNECTIVITÉ =====
+  - platform: template
+    name: "WiFi – Signal"
+    unit_of_measurement: "%"
+    icon: "mdi:wifi"
+    lambda: |-
+      return id(wifi_signal_pct).state;
+
+  # ===== SOLAIRE / EDF =====
+  - platform: template
+    name: "Solaire – Puissance"
+    unit_of_measurement: "W"
+    icon: "mdi:solar-power"
+    lambda: |-
+      return id(solar_power_sensor).state;
+
+  - platform: template
+    name: "Réseau EDF – Puissance"
+    unit_of_measurement: "W"
+    icon: "mdi:transmission-tower"
+    lambda: |-
+      return id(edf_power_sensor).state;
+
+  - platform: template
+    name: "Solaire – Énergie totale"
+    unit_of_measurement: "kWh"
+    icon: "mdi:counter"
+    accuracy_decimals: 2
+    lambda: |-
+      return id(solar_total_sensor).state;
+
+  - platform: template
+    name: "EDF – Énergie totale"
+    unit_of_measurement: "kWh"
+    icon: "mdi:counter"
+    accuracy_decimals: 2
+    lambda: |-
+      return id(edf_total_sensor).state;
+
+  # ===== BATTERIE MS-A2 =====
+  - platform: template
+    name: "Batterie – SOC global"
+    unit_of_measurement: "%"
+    icon: "mdi:battery"
+    lambda: |-
+      return id(batt_soc_total).state;
+
+  - platform: template
+    name: "Batterie – Puissance totale"
+    unit_of_measurement: "W"
+    icon: "mdi:flash"
+    lambda: |-
+      return id(batt_power_total).state;
+
+  - platform: template
+    name: "Batterie – Charge aujourd’hui"
+    unit_of_measurement: "kWh"
+    icon: "mdi:battery-plus"
+    accuracy_decimals: 2
+    lambda: |-
+      return id(batt_charge_today).state;
+
+  - platform: template
+    name: "Batterie – Décharge aujourd’hui"
+    unit_of_measurement: "kWh"
+    icon: "mdi:battery-minus"
+    accuracy_decimals: 2
+    lambda: |-
+      return id(batt_discharge_today).state;
+
+  # ===== F1ATB / ROUTAGE =====
+  - platform: template
+    name: "F1ATB – Puissance triac"
+    unit_of_measurement: "W"
+    icon: "mdi:radiator"
+    lambda: |-
+      return id(f1atb_triac_power).state;
+
+  - platform: template
+    name: "F1ATB – Ouverture triac"
+    unit_of_measurement: "%"
+    icon: "mdi:percent"
+    lambda: |-
+      return id(f1atb_triac_open_pct).state;
+
+  - platform: template
+    name: "F1ATB – Énergie routée (jour)"
+    unit_of_measurement: "kWh"
+    icon: "mdi:counter"
+    accuracy_decimals: 2
+    lambda: |-
+      return id(f1atb_triac_energy).state / 1000.0;
+
+  - platform: template
+    name: "F1ATB – Durée routage"
+    unit_of_measurement: "min"
+    icon: "mdi:timer"
+    lambda: |-
+      return id(f1atb_triac_duration).state / 60.0;
+
 
 # ==================================================
 # ================= BINARY SENSOR ==================
 # ==================================================
 
 binary_sensor:
-  - platform: homeassistant
-    id: f1atb_triac_state
-    entity_id: ${ha_f1_active}
+  - platform: template
     internal: true
-
-  # ---------------- Présence BLE (visible dans HA) ----------------
-  - platform: ble_presence
-    ibeacon_uuid: ${ble_uuid}
-    ibeacon_major: ${ble_major_1}
-    ibeacon_minor: ${ble_minor_1}
-    name: "Presence telephone 1"
-    device_class: presence
-    timeout: 5min
-
-  - platform: ble_presence
-    ibeacon_uuid: ${ble_uuid}
-    ibeacon_major: ${ble_major_2}
-    ibeacon_minor: ${ble_minor_2}
-    name: "Presence telephone 2"
-    device_class: presence
-    timeout: 5min
-
+    id: f1atb_triac_state
+    lambda: |-
+      if (id(f1atb_json).state.empty()) return false;
+      auto j = parse_json(id(f1atb_json).state);
+      if (!j.is<JsonObject>()) return false;
+      return (j["Actif_Triac"] | 0) == 1;
 # ==================================================
 # ================= TOUCHSCREEN ====================
 # ==================================================
@@ -561,83 +798,67 @@ touchscreen:
     on_touch:
       then:
         - lambda: |-
-            // Premier contact : on mémorise si l'écran était éteint (réveil seul)
-            if (!id(touch_active)) {
-              id(touch_active) = true;
-              id(touch_was_dark) = (id(bl_cur_level) <= 0.0f);
-            }
-            id(touch_wake_until) = millis() + 30000;  // 30 s de réveil
-        - script.execute: apply_backlight
-    on_release:
-      then:
-        - lambda: |-
-            id(touch_active) = false;
-            // Un seul changement de page par appui, jamais sur un simple réveil
-            if (!id(touch_was_dark)) {
-              id(ui_page) = (id(ui_page) + 1) % 2;
-            }
+            id(ui_page) = (id(ui_page) + 1) % 2;
             id(last_touch_ms) = millis();
+            id(touch_wake_until) = millis() + 30000;  // 30s réveil
 
 # ==================================================
-# ================== SCRIPTS =======================
+# ================== SCRIPT UI =====================
 # ==================================================
 
 script:
-  # Rétroéclairage : nuit / soir / jour + réveil tactile
-  - id: apply_backlight
-    mode: restart
+  - id: update_ui_values
     then:
       - lambda: |-
-          float lvl = 1.0f;
-          auto now = id(heure_locale).now();
-          if (now.is_valid()) {
-            int h = now.hour;
-            if (h >= 23 || h < 6) {
-              lvl = 0.0f;          // nuit profonde : éteint
-            } else if (h >= 22 || h < 7) {
-              lvl = 0.15f;         // soir / matin : réduit
-            }
+      
+          float wifi = id(wifi_signal_pct).state;
+          if (isnan(wifi)) {
+            id(wifi_icon) = "󰤮";
+            id(wifi_color) = Color(255,0,0);
+          } else if (wifi < 30) {
+            id(wifi_icon) = "󰤟";
+            id(wifi_color) = Color(255,0,0);
+          } else if (wifi < 50) {
+            id(wifi_icon) = "󰤢";
+            id(wifi_color) = Color(255,255,0);
+          } else {
+            id(wifi_icon) = "󰤨";
+            id(wifi_color) = Color(0,255,0);
           }
-          // Réveil tactile : au moins 30 % de luminosité
-          if ((int32_t)(id(touch_wake_until) - millis()) > 0 && lvl < 0.3f) {
-            lvl = 0.3f;
-          }
-          id(bl_new_level) = lvl;
-      - if:
-          condition:
-            lambda: 'return id(bl_new_level) != id(bl_cur_level);'
-          then:
-            - lambda: 'id(bl_cur_level) = id(bl_new_level);'
-            - if:
-                condition:
-                  lambda: 'return id(bl_cur_level) <= 0.0f;'
-                then:
-                  - light.turn_off:
-                      id: backlight
-                      transition_length: 0s
-                else:
-                  - light.turn_on:
-                      id: backlight
-                      brightness: !lambda 'return id(bl_cur_level);'
-                      transition_length: 0s
 
-  # Connexion HA perdue : on invalide toutes les valeurs (affichage "--")
-  - id: ha_lost
-    then:
-      - lambda: |-
-          id(meteo_temp).publish_state(NAN);
-          id(meteo_humidity).publish_state(NAN);
-          id(meteo_f0_temp).publish_state(NAN);
-          id(solar_power_sensor).publish_state(NAN);
-          id(edf_power_sensor).publish_state(NAN);
-          id(solar_total_sensor).publish_state(NAN);
-          id(edf_total_sensor).publish_state(NAN);
-          id(f1atb_triac_open_pct).publish_state(NAN);
-          id(f1atb_duree_h).publish_state(NAN);
-          id(batt_p_a).publish_state(NAN);
-          id(batt_p_b).publish_state(NAN);
-          id(batt_soc_a).publish_state(NAN);
-          id(batt_soc_b).publish_state(NAN);
+          id(solar_color) = (!isnan(id(solar_power)) && id(solar_power) > 50)
+                    ? Color(255,255,0)
+                    : Color(128,128,128);
+
+          id(edf_color) = (!isnan(id(edf_power)) && id(edf_power) > 50)
+                  ? Color(255,0,0)
+                  : Color(128,128,128);
+
+          float p = id(batt_power_total).state;
+
+          if (!isnan(p)) {
+
+            if (p > 50) {
+              id(batt_state_fr) = "Charge";
+              id(batt_icon) = "🔌⬆️";
+              id(batt_color) = Color(0,255,0);
+            }
+            else if (p < -50) {
+              id(batt_state_fr) = "Décharge";
+              id(batt_icon) = "🔌⬇️";
+              id(batt_color) = Color(255,165,0);
+            }
+            else {
+              id(batt_state_fr) = "Veille";
+              id(batt_icon) = "⏸️";
+              id(batt_color) = Color(128,128,128);
+            }
+
+          }
+
+          id(f1atb_power_color) = id(f1atb_triac_state).state
+                                  ? Color(0,255,0)
+                                  : Color(255,0,0);
 
 # ==================================================
 # =================== DISPLAY ======================
@@ -649,136 +870,209 @@ display:
     rotation: 0
     color_palette: 8BIT
     invert_colors: False
-    data_rate: 40MHz
-    update_interval: 1s
     cs_pin: 15
     dc_pin: 2
+    reset_pin: 4
     lambda: |-
       // ================== PAGE 2 : GRAPHIQUE ==================
       if (id(ui_page) == 1) {
 
-        const int GN = 190;   // nombre de points (1 point / 5 s)
+            // --------- LISSAGE (MOYENNE GLISSANTE) ----------
+            auto smooth = [&](float *buf, int idx, int win) {
+                  float s = 0.0f;
+                  int c = 0;
+                  for (int k = 0; k < win; k++) {
+                        int j = (idx - k + 120) % 120;
+                        if (buf[j] > 0) {
+                              s += buf[j];
+                              c++;
+                        }
+                  }
+                  return c ? s / c : 0.0f;
+            };
 
-        // Moyenne glissante sur 3 points
-        auto smooth = [&](float *buf, int idx) -> float {
-          float s = 0.0f;
-          for (int k = 0; k < 3; k++) {
-            s += buf[(idx - k + GN) % GN];
-          }
-          return s / 3.0f;
-        };
+            it.fill(id(my_black));
 
-        it.fill(id(my_black));
+            int gx = 10;
+            int gy = 20;
+            int gw = 220;
+            int gh = 170;
 
-        const int gx = 44;
-        const int gy = 20;
-        const int gw = GN + 2;
-        const int gh = 170;
+            it.rectangle(gx, gy, gw, gh, id(my_white));
 
-        it.rectangle(gx, gy, gw, gh, id(my_white));
+            // --------- ECHELLE DYNAMIQUE ----------
+            float max_val = 100.0f;
 
-        // --------- ECHELLE DYNAMIQUE ----------
-        float max_val = 100.0f;
-        for (int i = 0; i < GN; i++) {
-          max_val = std::max(max_val, id(g_solar)[i]);
-          max_val = std::max(max_val, id(g_edf_pos)[i]);
-          max_val = std::max(max_val, id(g_edf_neg)[i]);
-          max_val = std::max(max_val, id(g_batt_pos)[i]);
-          max_val = std::max(max_val, id(g_batt_neg)[i]);
-        }
-        if (max_val > 5000.0f)
-          max_val = ceilf(max_val / 1000.0f) * 1000.0f;
-        else if (max_val > 1000.0f)
-          max_val = ceilf(max_val / 500.0f) * 500.0f;
-        else
-          max_val = ceilf(max_val / 100.0f) * 100.0f;
+            for (int i = 0; i < 120; i++) {
+                  max_val = max(max_val, id(g_solar)[i]);
+                  max_val = max(max_val, id(g_edf_pos)[i]);
+                  max_val = max(max_val, id(g_edf_neg)[i]);
+                  max_val = max(max_val, id(g_batt_pos)[i]);
+                  max_val = max(max_val, id(g_batt_neg)[i]);
+            }
 
-        // --------- ECHELLE VERTICALE ----------
-        int y_top = gy;
-        int y_mid = gy + gh / 2;
-        int y_bot = gy + gh;
+            if (max_val > 5000.0f)
+                  max_val = ceil(max_val / 1000.0f) * 1000.0f;
+            else if (max_val > 1000.0f)
+                  max_val = ceil(max_val / 500.0f) * 500.0f;
+            else
+                  max_val = ceil(max_val / 100.0f) * 100.0f;
 
-        it.line(gx, y_top, gx + gw, y_top, id(my_grey));
-        it.line(gx, y_mid, gx + gw, y_mid, id(my_grey));
-        it.line(gx, y_bot, gx + gw, y_bot, id(my_grey));
+            // --------- ECHELLE VERTICALE ----------
+            int y_top = gy;
+            int y_mid = gy + gh / 2;
+            int y_bot = gy + gh;
 
-        it.printf(gx - 2, y_top - 6, id(verysm_boldfont), id(my_white), TextAlign::TOP_RIGHT, "%.0f", max_val);
-        it.printf(gx - 2, y_mid - 6, id(verysm_boldfont), id(my_white), TextAlign::TOP_RIGHT, "%.0f", max_val / 2);
-        it.printf(gx - 2, y_bot - 6, id(verysm_boldfont), id(my_white), TextAlign::TOP_RIGHT, "0");
+            it.line(gx, y_top, gx + gw, y_top, id(my_grey));
+            it.line(gx, y_mid, gx + gw, y_mid, id(my_grey));
+            it.line(gx, y_bot, gx + gw, y_bot, id(my_grey));
 
-        // --------- TITRE ----------
-        it.printf(gx + gw - 2, gy - 12, id(verysm_boldfont), id(my_white),
-                  TextAlign::TOP_RIGHT, "W  16 min");
+            it.printf(
+                  gx - 2,
+                  y_top - 6,
+                  id(verysm_boldfont),
+                  id(my_white),
+                  TextAlign::TOP_RIGHT,
+                  "%.0f W",
+                  max_val
+            );
 
-        // --------- TRACE COURBES ----------
-        auto draw_curve = [&](float *buf, Color col) {
-          for (int x = 1; x < GN; x++) {
-            int i1 = (id(g_idx) + x - 1) % GN;
-            int i2 = (id(g_idx) + x) % GN;
-            float v1 = smooth(buf, i1);
-            float v2 = smooth(buf, i2);
-            int y1 = gy + gh - (int)((v1 / max_val) * gh);
-            int y2 = gy + gh - (int)((v2 / max_val) * gh);
-            it.line(gx + x, y1, gx + x + 1, y2, col);
-          }
-        };
+            it.printf(
+                  gx - 2,
+                  y_mid - 6,
+                  id(verysm_boldfont),
+                  id(my_white),
+                  TextAlign::TOP_RIGHT,
+                  "%.0f W",
+                  max_val / 2
+            );
 
-        draw_curve(id(g_solar),    Color(255, 255, 0));
-        draw_curve(id(g_edf_pos),  Color(0, 0, 255));
-        draw_curve(id(g_edf_neg),  Color(0, 255, 0));
-        draw_curve(id(g_batt_pos), Color(255, 100, 180));
-        draw_curve(id(g_batt_neg), Color(255, 165, 0));
+            it.printf(
+                  gx - 2,
+                  y_bot - 6,
+                  id(verysm_boldfont),
+                  id(my_white),
+                  TextAlign::TOP_RIGHT,
+                  "0 W"
+            );
 
-        // --------- LEGENDE + VALEURS ----------
-        float v_sol = id(solar_power_sensor).state;
-        float v_edf = id(edf_power_sensor).state;
-        float v_bat = id(batt_power_total).state;
+            // --------- TITRE ----------
+            it.printf(
+                  gx + gw - 2,
+                  gy - 12,
+                  id(verysm_boldfont),
+                  id(my_white),
+                  TextAlign::TOP_RIGHT,
+                  "Max %.0f W",
+                  max_val
+            );
 
-        int legend_y = gy + gh + 8;
-        int value_y  = legend_y + 12;
+            // --------- TRACE COURBES ----------
+            auto draw_curve = [&](float *buf, Color col) {
+                  for (int x = 1; x < 120; x++) {
 
-        auto leg = [&](int idx, const char *lbl, Color col, float val) {
-          int x = 2 + idx * 48;
-          it.filled_rectangle(x, legend_y + 2, 10, 6, col);
-          it.printf(x + 14, legend_y - 4, id(verysm_boldfont), id(my_white), "%s", lbl);
-          if (isnan(val))
-            it.printf(x, value_y, id(verysm_boldfont), id(my_white), "--");
-          else
-            it.printf(x, value_y, id(verysm_boldfont), id(my_white), "%.0f", fabsf(val));
-        };
+                        int i1 = (id(g_idx) + x - 1) % 120;
+                        int i2 = (id(g_idx) + x) % 120;
 
-        float edf_pos = isnan(v_edf) ? NAN : (v_edf > 0 ? v_edf : 0.0f);
-        float edf_neg = isnan(v_edf) ? NAN : (v_edf < 0 ? v_edf : 0.0f);
-        float bat_pos = isnan(v_bat) ? NAN : (v_bat > 0 ? v_bat : 0.0f);
-        float bat_neg = isnan(v_bat) ? NAN : (v_bat < 0 ? v_bat : 0.0f);
+                        float v1 = smooth(buf, i1, 5);
+                        float v2 = smooth(buf, i2, 5);
 
-        leg(0, "Sol", Color(255, 255, 0),   v_sol);
-        leg(1, "EDF", Color(0, 0, 255),     edf_pos);
-        leg(2, "Inj", Color(0, 255, 0),     edf_neg);
-        leg(3, "Dec", Color(255, 100, 180), bat_pos);
-        leg(4, "Cha", Color(255, 165, 0),   bat_neg);
+                        int y1 = gy + gh - (v1 / max_val) * gh;
+                        int y2 = gy + gh - (v2 / max_val) * gh;
 
-        // --------- BARGRAPHS INSTANTANÉS ----------
-        int bar_y = legend_y + 32;
+                        it.line(gx + x, y1, gx + x + 1, y2, col);
+                  }
+            };
 
-        auto bar = [&](int y, float v, float vmax, Color col) {
-          if (isnan(v)) v = 0.0f;
-          int w = (int)(fabsf(v) / vmax * gw);
-          if (w > gw) w = gw;
-          it.rectangle(gx, y, gw, 8, id(my_white));
-          if (w > 2) {
-            it.filled_rectangle(gx + 1, y + 1, w - 2, 6, col);
-          }
-        };
+            draw_curve(id(g_solar),    Color(255,255,0));
+            draw_curve(id(g_edf_pos),  Color(0,0,255));
+            draw_curve(id(g_edf_neg),  Color(0,255,0));
+            draw_curve(id(g_batt_pos), Color(255,100,180));
+            draw_curve(id(g_batt_neg), Color(255,165,0));
 
-        bar(bar_y,      v_sol, 4000.0f, Color(255, 255, 0));
-        bar(bar_y + 12, v_edf, 9000.0f, (v_edf >= 0) ? Color(0, 0, 255) : Color(0, 255, 0));
-        bar(bar_y + 24, v_bat, 4400.0f, (v_bat >= 0) ? Color(255, 100, 180) : Color(255, 165, 0));
+            // --------- LEGENDE + VALEURS ----------
+            int legend_y = gy + gh + 8;
+            int legend_x = gx + 2;
+            int step_x   = 44;
+            int value_y  = legend_y + 10;
 
-        return;
+            float v_sol = id(solar_power_sensor).state;
+            float v_edf = id(edf_power_sensor).state;
+            float v_bat = id(batt_power_total).state;
+
+            #define LEG(lbl, col, val) \
+                  it.filled_rectangle(legend_x, legend_y, 10, 6, col); \
+                  it.printf(legend_x + 14, legend_y - 4, id(verysm_boldfont), id(my_white), lbl); \
+                  it.printf(legend_x + 14, value_y, id(verysm_boldfont), id(my_white), \
+                            isnan(val) ? "--" : "%.0f", abs(val)); \
+                  legend_x += step_x;
+
+            LEG("Sol", Color(255,255,0), v_sol);
+            LEG("EDF", Color(0,0,255),  (v_edf > 0) ? v_edf : 0.0f);
+            LEG("Inj", Color(0,255,0),  (v_edf < 0) ? v_edf : 0.0f);
+            LEG("B+",  Color(255,100,180), (v_bat > 0) ? v_bat : 0.0f);
+            LEG("B-",  Color(255,165,0),  (v_bat < 0) ? v_bat : 0.0f);
+
+            // --------- BARGRAPHS INSTANTANÉS ----------
+            int bar_y = legend_y + 26;
+
+            auto BAR = [&](int y, float v, float vmax, Color col) {
+                  int w = (int)(fabsf(v) / vmax * gw);
+                  if (w > gw) w = gw;
+                  it.rectangle(gx, y, gw, 8, id(my_white));
+                  if (w > 0) {
+                        it.filled_rectangle(gx + 1, y + 1, w - 2, 6, col);
+                  }
+            };
+
+            BAR(bar_y,      v_sol, 4000.0f, Color(255,255,0));
+            BAR(bar_y + 12, v_edf, 9000.0f, v_edf >= 0 ? Color(0,0,255) : Color(0,255,0));
+            BAR(bar_y + 24, v_bat, 4400.0f, v_bat >= 0 ? Color(255,100,180) : Color(255,165,0));
+
+            return;
       }
 
-      // ================== PAGE 1 ==================
+      // ================== PAGE 1 : TON CODE ORIGINAL ==================
+
+      // ========= MACROS ANTI-NAN =========
+      #define PRINT_W_OR_DASH(x, y, v, col, lbl) \
+        if (isnan(v)) { \
+          it.printf(x, y, id(med1_boldfont), id(my_grey), "%s -- W", lbl); \
+        } else { \
+          it.printf(x, y, id(med1_boldfont), col, "%s %4.0f W", lbl, v); \
+        }
+
+      #define PRINT_W_OR_DASH_R(x, y, v, col, lbl) \
+        if (isnan(v)) { \
+          it.printf(x, y, id(med1_boldfont), id(my_grey), TextAlign::TOP_RIGHT, "%s -- W", lbl); \
+        } else { \
+          it.printf(x, y, id(med1_boldfont), col, TextAlign::TOP_RIGHT, "%s %4.0f W", lbl, v); \
+        }
+
+      #define PRINT_PCT_OR_DASH(x, y, v, col, prefix, icon) \
+        if (isnan(v)) { \
+          it.printf(x, y, id(med1_boldfont), id(my_grey), "%s %s -- %%", prefix, icon); \
+        } else { \
+          it.printf(x, y, id(med1_boldfont), col, "%s %s %2.0f %%", prefix, icon, v); \
+        }
+
+      #define PRINT_W_ONLY_OR_DASH_R(x, y, v, col) \
+        if (isnan(v)) { \
+          it.printf(x, y, id(med1_boldfont), id(my_grey), TextAlign::TOP_RIGHT, "-- W"); \
+        } else { \
+          it.printf(x, y, id(med1_boldfont), col, TextAlign::TOP_RIGHT, "%4.0f W", v); \
+        }
+
+      #define DRAW_BARGRAPH(x, y, w, h, value, vmin, vmax, col_fill, col_border) \
+        { \
+          float v = isnan(value) ? vmin : value; \
+          v = min(max(v, vmin), vmax); \
+          int filled = (int)(((v - vmin) / (vmax - vmin)) * w); \
+          it.rectangle(x, y, w, h, col_border); \
+          if (filled > 0) { \
+            it.filled_rectangle(x + 1, y + 1, filled - 2, h - 2, col_fill); \
+          } \
+        }
 
       // ================== BANDEAU HAUT ==================
 
@@ -787,30 +1081,13 @@ display:
       it.printf(20, 28, id(verysm_boldfont), id(my_white),
                 TextAlign::TOP_CENTER, "%s", id(sunrise_hm).state.c_str());
 
-      // DATE (centre)
+      // DATE (centre)  >>> MODIF : à raz en haut
       it.strftime(120, -9, id(med1_boldfont), id(my_yellow),
                   TextAlign::TOP_CENTER, "%d-%m-%Y", id(heure_locale).now());
 
       // WIFI (centre sous la date)
-      {
-        float wifi = id(wifi_signal_pct).state;
-        const char *wifi_glyph = "\U000F092E";
-        Color wifi_col = id(my_red);
-        if (!isnan(wifi)) {
-          if (wifi < 30) {
-            wifi_glyph = "\U000F091F";
-            wifi_col = id(my_red);
-          } else if (wifi < 50) {
-            wifi_glyph = "\U000F0922";
-            wifi_col = id(my_yellow);
-          } else {
-            wifi_glyph = "\U000F0928";
-            wifi_col = id(my_green);
-          }
-        }
-        it.printf(120, 25, id(font_mdi_small), wifi_col,
-                  TextAlign::TOP_CENTER, "%s", wifi_glyph);
-      }
+      it.printf(120, 25, id(font_mdi_small), id(wifi_color),
+                TextAlign::TOP_CENTER, "%s", id(wifi_icon).c_str());
 
       // SUNSET (droite)
       it.image(210, 6, id(img_sunset));
@@ -819,92 +1096,144 @@ display:
 
       // Ligne séparatrice sous le WiFi
       it.line(0, 46, 239, 46, id(my_white));
+      
+      // ================== METEO PROCHAIN CRENEAU ==================
+      float t_now = id(meteo_temp).state;        // température actuelle
+      float t_fut = id(meteo_f0_temp).state;     // température +3h
+      float hum   = id(meteo_humidity).state;    // humidité (%)
+      std::string d = id(meteo_f0_desc).state;
 
-      // ================== METEO ==================
-      {
-        float t_now = id(meteo_temp).state;       // température actuelle
-        float t_fut = id(meteo_f0_temp).state;    // température +3h
-        float hum   = id(meteo_humidity).state;   // humidité (%)
-        std::string d = id(meteo_f0_desc).state;  // condition HA (anglais) +3h
+      if (!isnan(t_fut)) {
 
-        int y_w = 52;
+        // --------- Détection type météo ----------
+        std::string weather_key = "cloudy";
 
-        // TEMP ACTUELLE (extrême gauche)
+        if (d.find("pluie") != std::string::npos) {
+          weather_key = (d.find("fine") != std::string::npos || d.find("légère") != std::string::npos)
+                        ? "partly-rainy"
+                        : "rainy";
+        } else if (d.find("couvert") != std::string::npos) {
+          weather_key = "cloudy";
+        } else if (d.find("soleil") != std::string::npos || d.find("clair") != std::string::npos) {
+          weather_key = "sunny";
+        } else if (d.find("neige") != std::string::npos) {
+          weather_key = "snowy";
+        } else if (d.find("orage") != std::string::npos) {
+          weather_key = "lightning-rainy";
+        }
+
+        // --------- Glyph MDI ----------
+        std::map<std::string, std::string> weather_icon_map {
+          {"cloudy", "\U000F0590"},
+          {"partly-rainy", "\U000F0F33"},
+          {"rainy", "\U000F0597"},
+          {"snowy", "\U000F0598"},
+          {"sunny", "\U000F0599"},
+          {"lightning-rainy", "\U000F067E"},
+        };
+
+        std::string glyph = weather_icon_map.count(weather_key)
+                            ? weather_icon_map[weather_key]
+                            : weather_icon_map["cloudy"];
+
+        int y = 52;
+
+        // --------- Couleur icône selon météo + température ----------
+        Color icon_color = id(my_white);
+
+        // Priorité météo
+        if (weather_key == "snowy") {
+          icon_color = id(my_blue);
+        }
+        else if (weather_key == "rainy" || weather_key == "partly-rainy") {
+          icon_color = id(my_cyan);
+        }
+        else if (weather_key == "lightning-rainy") {
+          icon_color = id(my_red);
+        }
+        else {
+          // Ajustement température (soleil / couvert)
+          if (!isnan(t_fut)) {
+            if (t_fut <= 0) {
+              icon_color = id(my_blue);
+            } else if (t_fut <= 10) {
+              icon_color = id(my_cyan);
+            } else if (t_fut <= 20) {
+              icon_color = id(my_green);
+            } else if (t_fut <= 30) {
+              icon_color = id(my_yellow);
+            } else {
+              icon_color = id(my_red);
+            }
+          }
+        }
+
+        // --------- TEMP ACTUELLE (extrême gauche) ----------
         if (!isnan(t_now)) {
-          it.printf(6, y_w, id(verysm_boldfont), id(my_white),
+          it.printf(6, y, id(verysm_boldfont), id(my_white),
                     TextAlign::TOP_LEFT, "%.1f°C", t_now);
         }
 
-        // CENTRE : +3h [glyph] temp
-        if (!isnan(t_fut)) {
-          const char *glyph = "\U000F0590";   // nuageux par défaut
-          int wk = 0;                          // 0 nuageux, 1 pluie, 2 orage, 3 neige, 4 soleil
-          if (d == "rainy" || d == "pouring") {
-            wk = 1;
-            glyph = "\U000F0597";
-          } else if (d == "lightning-rainy" || d == "lightning") {
-            wk = 2;
-            glyph = "\U000F067E";
-          } else if (d == "snowy" || d == "snowy-rainy") {
-            wk = 3;
-            glyph = "\U000F0598";
-          } else if (d == "sunny" || d == "clear-night") {
-            wk = 4;
-            glyph = "\U000F0599";
-          }
+        // --------- CENTRE : +3h [glyph] temp (centré visuellement) ----------
+        int x_center = 120;
 
-          Color icon_color = id(my_white);
-          if (wk == 3) {
-            icon_color = id(my_blue);
-          } else if (wk == 1) {
-            icon_color = id(my_cyan);
-          } else if (wk == 2) {
-            icon_color = id(my_red);
-          } else {
-            if (t_fut <= 0)       icon_color = id(my_blue);
-            else if (t_fut <= 10) icon_color = id(my_cyan);
-            else if (t_fut <= 20) icon_color = id(my_green);
-            else if (t_fut <= 30) icon_color = id(my_yellow);
-            else                  icon_color = id(my_red);
-          }
+        // +3h (à gauche du centre)
+        it.printf(x_center - 55, y, id(verysm_boldfont), id(my_white),
+                  TextAlign::TOP_LEFT, "+3h");
 
-          int x_center = 120;
-          it.printf(x_center - 55, y_w, id(verysm_boldfont), id(my_white),
-                    TextAlign::TOP_LEFT, "+3h");
-          it.printf(x_center, y_w, id(font_mdi_small), icon_color,
-                    TextAlign::TOP_CENTER, "%s", glyph);
-          it.printf(x_center + 20, y_w, id(verysm_boldfont), id(my_white),
-                    TextAlign::TOP_LEFT, "%.1f°C", t_fut);
-        }
+        // Glyph météo (pile au centre)
+        it.printf(x_center, y, id(font_mdi_small), icon_color,
+                  TextAlign::TOP_CENTER, "%s", glyph.c_str());
 
-        // HUMIDITÉ (extrême droite)
+        // Température future (à droite du centre)
+        it.printf(x_center + 20, y, id(verysm_boldfont), id(my_white),
+                  TextAlign::TOP_LEFT, "%.1f°C", t_fut);
+
+        // --------- HUMIDITÉ (extrême droite) ----------
+        // --------- Couleur humidité ----------
+        Color hum_color = id(my_white);
+
         if (!isnan(hum)) {
-          Color hum_color = id(my_cyan);
-          if (hum < 40)      hum_color = id(my_yellow);
-          else if (hum < 70) hum_color = id(my_green);
-          it.printf(232, y_w, id(verysm_boldfont), hum_color,
-                    TextAlign::TOP_RIGHT, "%.0f%%", hum);
-        }
-      }
+          if (hum < 40) {
+            hum_color = id(my_yellow);
+          } else if (hum < 70) {
+            hum_color = id(my_green);
+          } else {
+            hum_color = id(my_cyan);
+          }
+        }                
+        it.printf(232, y, id(verysm_boldfont), hum_color,
+                  TextAlign::TOP_RIGHT, "%.0f%%", hum);
+        
 
+        // --------- DESCRIPTION ----------
+        //if (!d.empty()) {
+        //  it.printf(120, 62, id(helvetica_12), id(my_white),
+        //            TextAlign::TOP_CENTER, "%s", d.c_str());
+        //}
+      }
       // ================= separation ====================
       it.line(0, 76, 239, 76, id(my_white));
-
+      
       // ================== HORLOGE ==================
       it.strftime(120, 61, id(big_boldfont), id(my_white),
                   TextAlign::TOP_CENTER, "%H:%M:%S", id(heure_locale).now());
-
+      
       // ================= separation ====================
       it.line(0, 123, 239, 123, id(my_white));
 
-      // ================== SEPARATION COLONNES ==================
+      // ================== SEPARATION COLONNE GAUCHE ==================     
+      // Démarre 1 px sous la ligne horizontale (y = 123)
       int y_sep_start = 125;
       int y_sep_end   = 319;
 
+      // Séparation colonne gauche / centre
       it.line(160, y_sep_start, 160, y_sep_end, id(my_white));
+
+      // Séparation colonne centre / droite
       it.line(80, y_sep_start, 80, y_sep_end, id(my_white));
 
-      // ================== COLONNE GAUCHE : SOLAIRE / EDF ==================
+      // ================== COLONNE GAUCHE ==================
 
       int x_logo  = 17;
       int x_bar   = 1;
@@ -930,41 +1259,44 @@ display:
 
       int y = 125;
 
-      // Etat Shelly (rond) : vert tant que HA fournit les valeurs
+      // Etat Shelly (rond)
       bool shelly_ok =
         !isnan(id(edf_power_sensor).state) ||
         !isnan(id(solar_power_sensor).state);
-      Color shelly_color = shelly_ok ? Color(0, 200, 0) : Color(255, 0, 0);
+      Color shelly_color = shelly_ok ? Color(0,200,0) : Color(255,0,0);
 
-      it.filled_circle(x_logo - 6, y + LOGO_H / 2 + 4, 3, shelly_color);
+      it.filled_circle(x_logo - 6, y + LOGO_H/2 + 4, 3, shelly_color);
 
       // ---------- SOLAIRE ----------
+
       it.image(x_logo, y, id(img_solaire));
       y += LOGO_H + SOLAR_GAP_LOGO_BAR;
 
       float p_solar = id(solar_power_sensor).state;
-      float solar_abs = isnan(p_solar) ? 0.0f : std::max(p_solar, 0.0f);
+      float solar_abs = isnan(p_solar) ? 0.0f : max(p_solar, 0.0f);
 
-      Color col_solar;
+      Color solar_color;
       if (isnan(p_solar)) {
-        col_solar = id(my_grey);
+        solar_color = id(my_grey);
       } else {
-        float r = std::min(std::max(solar_abs / 3440.0f, 0.0f), 1.0f);
-        col_solar = Color(255 * r, 120 * (1 - r), 255 * (1 - r));
+        float r = min(max(solar_abs / 3440.0f, 0.0f), 1.0f);
+        solar_color = Color(255*r, 120*(1-r), 255*(1-r));
       }
 
       int solar_filled = solar_abs > 0
-        ? std::max(1, (int)((solar_abs / 3440.0f) * bar_w))
+        ? max(1, (int)((solar_abs / 3440.0f) * bar_w))
         : 0;
 
       it.rectangle(x_bar, y + 6, bar_w, bar_h, id(my_white));
-      if (solar_filled > 2)
-        it.filled_rectangle(x_bar + 1, y + 7, solar_filled - 2, bar_h - 2, col_solar);
+      if (solar_filled > 0)
+        it.filled_rectangle(x_bar + 1, y + 7,
+                             solar_filled - 2, bar_h - 2,
+                             solar_color);
 
       y += bar_h + SOLAR_GAP_BAR_VALUE;
 
       it.printf(x_value, y + SOLAR_VALUE_Y_OFFSET,
-                id(small_boldfont), col_solar,
+                id(small_boldfont), solar_color,
                 isnan(p_solar) ? "-- w" : "%.0fw", p_solar);
 
       it.line(0,
@@ -976,36 +1308,43 @@ display:
       y += GAP_AFTER_VALUE;
 
       // ---------- EDF ----------
+
       it.image(x_logo, y + 1, id(img_linky));
       y += LOGO_H + EDF_GAP_LOGO_BAR;
 
-      float p_edf = id(edf_power_sensor).state;
+            float p_edf = id(edf_power_sensor).state;
       float edf_abs;
-      Color col_edf;
+      Color edf_color;
 
       if (isnan(p_edf)) {
         edf_abs = 0;
-        col_edf = id(my_grey);
-      } else if (p_edf < 0) {
-        edf_abs = std::min(-p_edf, 9000.0f);   // injection vers le réseau
-        col_edf = id(my_green);
-      } else {
-        edf_abs = std::min(p_edf, 9000.0f);    // soutirage réseau
-        col_edf = id(my_blue);
+        edf_color = id(my_grey);
+      } 
+      else if (p_edf < 0) {
+        // Injection vers le réseau
+        edf_abs = min(-p_edf, 9000.0f);
+        edf_color = id(my_green);   // vert CLAIR
+      } 
+      else {
+        // Soutirage réseau
+        edf_abs = min(p_edf, 9000.0f);
+        edf_color = id(my_blue);    // bleu CLAIR
       }
-
+      
       int edf_filled = edf_abs > 0
-        ? std::max(1, (int)((edf_abs / 9000.0f) * bar_w))
+        ? max(1, (int)((edf_abs / 9000.0f) * bar_w))
         : 0;
 
       it.rectangle(x_bar, y, bar_w, bar_h, id(my_white));
-      if (edf_filled > 2)
-        it.filled_rectangle(x_bar + 1, y + 1, edf_filled - 2, bar_h - 2, col_edf);
+      if (edf_filled > 0)
+        it.filled_rectangle(x_bar + 1, y + 1,
+                             edf_filled - 2, bar_h - 2,
+                             edf_color);
 
       y += bar_h + EDF_GAP_BAR_VALUE;
 
       it.printf(x_value, y + EDF_VALUE_Y_OFFSET,
-                id(small_boldfont), col_edf,
+                id(small_boldfont), edf_color,
                 isnan(p_edf) ? "-- w" : "%.0fw", p_edf);
 
       it.line(0,
@@ -1016,12 +1355,12 @@ display:
 
       y += GAP_AFTER_VALUE;
 
-      // ---------- Totaux kWh ----------
       float e_solar = id(solar_total_sensor).state;
       float e_edf   = id(edf_total_sensor).state;
 
       int x_kwh = x_value + 48;
 
+      // -------- SOLAIRE --------
       if (isnan(e_solar)) {
         it.printf(x_value - 1, y, id(small_boldfont), id(my_grey), "--");
       } else if (e_solar >= 1000.0f) {
@@ -1033,6 +1372,7 @@ display:
 
       y += FONT_H;
 
+      // -------- EDF --------
       if (isnan(e_edf)) {
         it.printf(x_value - 1, y, id(small_boldfont), id(my_grey), "--");
       } else if (e_edf >= 1000.0f) {
@@ -1041,6 +1381,7 @@ display:
         it.printf(x_value - 1, y, id(small_boldfont), id(my_blue), "%.2f", e_edf);
       }
       it.printf(x_kwh, y - 2, id(megasm_boldfont), id(my_blue), "kWh");
+
 
       //***************************************************************************************************************************
       // ================== COLONNE CENTRE : F1ATB ==================
@@ -1053,127 +1394,232 @@ display:
 
       int y_c = 125 + F1ATB_Y_OFFSET;
 
-      // Etat F1ATB : vert si HA fournit l'ouverture du triac
-      bool f1atb_ok = !isnan(id(f1atb_triac_open_pct).state);
-      Color f1atb_state_color = f1atb_ok ? Color(0, 200, 0) : Color(255, 0, 0);
+      // -------- Etat F1ATB (MQTT vivant) --------
+      bool f1atb_ok = !isnan(id(f1atb_triac_power).state);
+      Color f1atb_state_color = f1atb_ok ? Color(0,200,0) : Color(255,0,0);
 
-      it.filled_circle(x_c_logo - 6, y_c + LOGO_H / 2, 3, f1atb_state_color);
+      it.filled_circle(
+        x_c_logo - 6,
+        y_c + LOGO_H / 2,
+        3,
+        f1atb_state_color
+      );
 
-      // Logo ACOVA
+      // -------- Logo ACOVA --------
       it.image(x_c_logo, y_c, id(img_acova));
 
-      // ---------- Bargraph triac ----------
-      bool triac_on = f1atb_ok && id(f1atb_triac_state).state;
+      // ============================================================
+      // ================== BARGRAPH TRIAC ==========================
+      // ============================================================
+
+      // Etat réel du triac (vérité terrain)
+      bool triac_on = id(f1atb_triac_state).state;
+
+      // Ouverture triac brute (0–100)
       float triac_pct_raw = id(f1atb_triac_open_pct).state;
-      float triac_pct = (!triac_on || isnan(triac_pct_raw)) ? 0.0f : triac_pct_raw;
 
-      Color f1_col = triac_on ? Color(0, 200, 0) : id(my_yellow);
+      // Ouverture EFFECTIVE
+      float triac_pct =
+        (!triac_on || isnan(triac_pct_raw)) ? 0.0f : triac_pct_raw;
 
+      // Couleur
+      Color f1_col = triac_on ? Color(0,200,0) : id(my_yellow);
+
+      // Position verticale (bargraph descendu)
       int y_bar = y_c + LOGO_H + 9;
 
+      // Largeur remplie (% ouverture)
       int f1_filled = triac_on
-        ? std::max(1, (int)((triac_pct / 100.0f) * bar_w))
+        ? max(1, (int)((triac_pct / 100.0f) * bar_w))
         : 0;
 
+      // Contour
       it.rectangle(x_c_bar, y_bar, bar_w, bar_h, id(my_white));
-      if (f1_filled > 2) {
-        it.filled_rectangle(x_c_bar + 1, y_bar + 1, f1_filled - 2, bar_h - 2, f1_col);
+
+      // Remplissage
+      if (f1_filled > 0) {
+        it.filled_rectangle(
+          x_c_bar + 1,
+          y_bar + 1,
+          f1_filled - 2,
+          bar_h - 2,
+          f1_col
+        );
       }
 
-      // ---------- Puissance solaire max du jour ----------
-      // (l'ancienne valeur "PuissanceS_T" du F1ATB était la voie solaire du Shelly)
-      float pmax = id(solar_max_day);
+      // ============================================================
+      // =========== PUISSANCE MAX JOUR (F1ATB) =====================
+      // ============================================================
+
+      float pmax_f1 = id(f1atb_power_max_day);
       int y_val = y_bar + bar_h + 2;
 
-      it.printf(x_c_val, y_val - 8, id(small_boldfont),
-                pmax > 0 ? f1_col : id(my_yellow),
-                pmax > 0 ? "%.0fw" : "-- W", pmax);
+      it.printf(
+        x_c_val,
+        y_val - 8,
+        id(small_boldfont),
+        pmax_f1 > 0 ? f1_col : id(my_yellow),
+        pmax_f1 > 0 ? "%.0fw" : "-- W",
+        pmax_f1
+      );
 
-      // ---------- Etat triac ----------
+
+      // ============================================================
+      // ================== ETAT TRIAC ==============================
+      // ============================================================
+
       y_val += FONT_H + 2;
 
-      it.printf(x_c_val + 12, y_val, id(small_boldfont),
-                triac_on ? Color(0, 200, 0) : id(my_red),
-                triac_on ? "ON" : "OFF");
+      it.printf(
+        x_c_val + 12,
+        y_val,
+        id(small_boldfont),
+        triac_on ? Color(0,200,0) : id(my_red),
+        triac_on ? "ON" : "OFF"
+      );
 
-      // ---------- % ouverture ----------
+      // ============================================================
+      // ================== % OUVERTURE =============================
+      // ============================================================
+
       y_val += FONT_H + 2;
 
-      it.printf(x_c_val + 5, y_val, id(small_boldfont),
-                triac_on ? f1_col : id(my_grey),
-                triac_on ? "%.0f %%" : "0 %%", triac_pct);
+      it.printf(
+        x_c_val + 5,
+        y_val,
+        id(small_boldfont),
+        triac_on ? f1_col : id(my_grey),
+        triac_on ? "%.0f %%" : "0 %%",
+        triac_pct
+      );
 
-      // ---------- Energie routée du jour (estimée) ----------
-      // = heures équivalentes pleine puissance x puissance du radiateur
+      // ============================================================
+      // ================== ENERGIE ROUTEE ==========================
+      // ============================================================
+
+      // -------- Energie routée (journalière) --------
       y_val += FONT_H + 5;
 
-      float duree_h = id(f1atb_duree_h).state;
-      float e_f1 = (${radiateur_w} > 0) ? duree_h * (float) ${radiateur_w} / 1000.0f : NAN;
+      float e_f1 = id(f1atb_triac_energy).state / 1000.0f;
 
-      it.printf(x_c_val, y_val, id(small_boldfont), id(my_yellow),
-                isnan(e_f1) ? "--" : "%.2f", e_f1);
+      it.printf(
+        x_c_val,
+        y_val,
+        id(small_boldfont),
+        id(my_yellow),
+        isnan(e_f1) ? "--" : "%.2f",
+        e_f1
+      );
 
-      it.printf(x_c_val + 48, y_val, id(megasm_boldfont), id(my_yellow), "kWh");
+      it.printf(
+        x_c_val + 48,
+        y_val ,
+        id(megasm_boldfont),
+        id(my_yellow),
+        "kWh"
+      );
 
-      // ---------- Durée de routage (minutes) ----------
+      // -------- Durée de routage (minutes) --------
       y_val += FONT_H + 3;
 
-      float d_min = duree_h * 60.0f;
+      float d_min = id(f1atb_triac_duration).state / 60.0f;
 
-      it.printf(x_c_val, y_val, id(small_boldfont), id(my_white),
-                isnan(d_min) ? "--" : "%.0f", d_min);
+      it.printf(
+        x_c_val,
+        y_val,
+        id(small_boldfont),
+        id(my_white),
+        isnan(d_min) ? "--" : "%.0f",
+        d_min
+      );
 
-      it.printf(x_c_val + 48, y_val + 10, id(megasm_boldfont), id(my_white), "min");
-
+      it.printf(
+        x_c_val + 48,
+        y_val + 10,
+        id(megasm_boldfont),
+        id(my_white),
+        "min"
+      );
       // ===================================================================================================
-      // COLONNE DROITE : BATTERIE
+      // COLONNE DROITE – BATTERIE
       // ===================================================================================================
 
+      // --- Position & taille batterie ---
       int batt_x = 172;
       int batt_y = 132;
       int batt_w = 60;
       int batt_h = 70;
 
+      // --- Marges internes ---
+      int margin_x = 10;
+      int margin_y = 5;
+
+      // --- Segments SOC ---
+      int seg_w   = 12;
+      int seg_h   = batt_h - (2 * margin_y) - 12;
+      
+      int seg_gap = 2;
+
+      // --- Image batterie vide ---
       it.image(batt_x, batt_y, id(battery_img));
 
       float soc = id(batt_soc_total).state;
 
       if (!isnan(soc)) {
-        soc = std::max(0.0f, std::min(soc, 100.0f));
 
-        int seg_y = batt_y + 14 - 13;
-        int seg_h = 31;
-        int seg_w = 15;
+            soc = max(0.0f, min(soc, 100.0f));
 
-        int seg_x1 = batt_x + 8  - 10;
-        int seg_x2 = batt_x + 25 - 10;
-        int seg_x3 = batt_x + 42 - 10;
-        int seg_x4 = batt_x + 59 - 10;
+            // --- Coordonnées EXACTES corrigées (alignées image) ---
+            int seg_y = batt_y + 14 - 13;   // remonte de 13 px
+            int seg_h = 31;
+            int seg_w = 15;
 
-        if (soc >= 25)
-          it.filled_rectangle(seg_x1, seg_y, seg_w, seg_h, id(my_green));
-        if (soc >= 50)
-          it.filled_rectangle(seg_x2, seg_y, seg_w, seg_h, id(my_green));
-        if (soc >= 75)
-          it.filled_rectangle(seg_x3, seg_y, seg_w, seg_h, id(my_yellow));
-        if (soc >= 100)
-          it.filled_rectangle(seg_x4, seg_y, seg_w, seg_h, id(my_red));
+            int seg_x1 = batt_x + 8  - 10;  // décale à gauche de 10 px
+            int seg_x2 = batt_x + 25 - 10;
+            int seg_x3 = batt_x + 42 - 10;
+            int seg_x4 = batt_x + 59 - 10;
+
+            if (soc >= 25)
+                  it.filled_rectangle(seg_x1, seg_y, seg_w, seg_h, id(my_green));
+
+            if (soc >= 50)
+                  it.filled_rectangle(seg_x2, seg_y, seg_w, seg_h, id(my_green));
+
+            if (soc >= 75)
+                  it.filled_rectangle(seg_x3, seg_y, seg_w, seg_h, id(my_yellow));
+
+            if (soc >= 100)
+                  it.filled_rectangle(seg_x4, seg_y, seg_w, seg_h, id(my_red));
       }
+      
+      // --- Etat batterie MS-A2 (point vert / rouge) ---
+      bool batt_ok = !isnan(id(batt_power_total).state);
+      Color batt_state_color = batt_ok ? Color(0,200,0) : Color(255,0,0);
 
-      // Etat batterie (point vert / rouge)
+      it.filled_circle(
+        batt_x - 6,                 // à gauche de l'icône batterie
+        batt_y + batt_h / 4 - 2,        // centré verticalement
+        3,
+        batt_state_color
+      );
+
+      // --- Pourcentage SOC ---
+      it.printf(
+        batt_x + batt_w / 2,
+        batt_y + batt_h - 18,
+        id(med1_boldfont),
+        isnan(soc) ? id(my_grey) : id(my_white),
+        TextAlign::CENTER,
+        isnan(soc) ? "-- %" : "%.0f %%",
+        soc
+      );
+
+      // ===================================================================================================
+      // BARGRAPH PUISSANCE BATTERIE (±4.4 kW)
+      // ===================================================================================================
+
       float pbat = id(batt_power_total).state;
-      bool batt_ok = !isnan(pbat);
-      Color batt_state_color = batt_ok ? Color(0, 200, 0) : Color(255, 0, 0);
 
-      it.filled_circle(batt_x - 6, batt_y + batt_h / 4 - 2, 3, batt_state_color);
-
-      // Pourcentage SOC
-      it.printf(batt_x + batt_w / 2, batt_y + batt_h - 18, id(med1_boldfont),
-                isnan(soc) ? id(my_grey) : id(my_white),
-                TextAlign::CENTER,
-                isnan(soc) ? "-- %" : "%.0f %%", soc);
-
-      // ---------- Bargraph puissance batterie (±4.4 kW) ----------
       int batt_bar_x = batt_x;
       int batt_bar_y = batt_y + batt_h + 36;
       int batt_bar_w = batt_w;
@@ -1181,127 +1627,277 @@ display:
 
       int batt_bar_center = batt_bar_x + batt_bar_w / 2;
 
+      // --- Cadre TOUJOURS visible ---
       it.rectangle(batt_bar_x, batt_bar_y, batt_bar_w, batt_bar_h, id(my_white));
-      it.line(batt_bar_center, batt_bar_y,
-              batt_bar_center, batt_bar_y + batt_bar_h - 1, id(my_white));
+      it.line(
+        batt_bar_center,
+        batt_bar_y,
+        batt_bar_center,
+        batt_bar_y + batt_bar_h - 1,
+        id(my_white)
+      );
 
-      if (batt_ok) {
-        float p = std::max(std::min(pbat, 4400.0f), -4400.0f);
-        float ratio = fabsf(p) / 4400.0f;
-        int fill = std::max(1, (int)((batt_bar_w / 2) * ratio));
+      // --- Remplissage ---
+      if (!isnan(pbat)) {
 
-        Color p_col = p > 0 ? id(my_green) : (p < 0 ? id(my_orange) : id(my_grey));
+        float p = max(min(pbat, 4400.0f), -4400.0f);
+        float ratio = abs(p) / 4400.0f;
+        int fill = max(1, (int)((batt_bar_w / 2) * ratio));
+
+        Color p_col =
+          p > 0  ? id(my_green) :
+          p < 0  ? id(my_orange) :
+                   id(my_grey);
 
         if (p > 0) {
-          it.filled_rectangle(batt_bar_center, batt_bar_y + 1, fill, batt_bar_h - 2, p_col);
-        } else if (p < 0) {
-          it.filled_rectangle(batt_bar_center - fill, batt_bar_y + 1, fill, batt_bar_h - 2, p_col);
+          it.filled_rectangle(
+            batt_bar_center,
+            batt_bar_y + 1,
+            fill,
+            batt_bar_h - 2,
+            p_col
+          );
+        }
+        else if (p < 0) {
+          it.filled_rectangle(
+            batt_bar_center - fill,
+            batt_bar_y + 1,
+            fill,
+            batt_bar_h - 2,
+            p_col
+          );
         }
       }
 
-      // Valeur puissance (évite l'affichage "-0w")
-      float pbat_disp = (batt_ok && fabsf(pbat) < 1.0f) ? 0.0f : pbat;
-      it.printf(batt_x + batt_w / 2, batt_bar_y - 18, id(small_boldfont),
-                !batt_ok ? id(my_grey) :
-                pbat > 0 ? id(my_green) :
-                pbat < 0 ? id(my_orange) : id(my_white),
-                TextAlign::CENTER,
-                !batt_ok ? "-- w" : "%.0fw", pbat_disp);
+      // --- Valeur puissance ---
+      it.printf(
+        batt_x + batt_w / 2,
+        batt_bar_y - 18,
+        id(small_boldfont),
+        isnan(pbat) ? id(my_grey) :
+        pbat > 0     ? id(my_green) :
+        pbat < 0     ? id(my_orange) :
+                       id(my_white),
+        TextAlign::CENTER,
+        isnan(pbat) ? "-- w" : "%.0fw",
+        pbat
+      );
 
       // ===================================================================================================
       // CASE BASSE : FLUX BATTERIE / MAISON (GLYPHES MDI)
       // ===================================================================================================
 
-      int cell_x = 161;
-      int cell_y = 268;
+      // --- Position de la case ---
+      int cell_x = 161;     // colonne droite
+      int cell_y = 268;     // dernière case
       int cell_w = 76;
+      int cell_h = 60;
 
       int flow_x = cell_x + cell_w / 2;
 
-      int flow_icon_y = cell_y + 16;
-      int flow_txt_y  = cell_y + 40;
+      // --- Positions internes (ajustées) ---
+      int flow_icon_y = cell_y + 16;   // ligne icônes (plus basse)
+      int flow_txt_y  = cell_y + 40;   // texte plus bas
 
-      const char *ico_batt  = "\U000F0079";  // battery
-      const char *ico_home  = "\U000F02DC";  // home
-      const char *ico_pause = "\U000F03E4";  // pause
-      const char *ico_lr    = "\U000F04E1";  // arrow left-right
-      const char *ico_r     = "\U000F0142";  // batterie -> maison
-      const char *ico_l     = "\U000F0141";  // maison -> batterie
+      // --- Données ---
+      //float pbat = id(batt_power_total).state;
 
-      const char *flow_icon;
-      const char *flow_txt;
+      // --- Glyphes MDI ---
+      const char* ico_batt  = "\U000F0079";  // battery
+      const char* ico_home  = "\U000F02DC";  // home
+      const char* ico_pause = "\U000F03E4";  // pause
+      const char* ico_lr    = "\U000F04E1";  // arrow left-right
+      const char* ico_r     = "\U000F0142";  // ← batterie -> maison
+      const char* ico_l     = "\U000F0141";  // → maison -> batterie
+
+      const char* flow_icon;
+      std::string flow_txt;
       Color flow_col = id(my_grey);
 
-      if (!batt_ok) {
-        flow_icon = ico_pause;
-        flow_txt  = "---";
-        flow_col  = id(my_grey);
-      } else if (pbat > 50) {
-        flow_icon = ico_r;            // Batterie -> Maison (DECHARGE)
-        flow_txt  = "DECHARGE";
-        flow_col  = id(my_green);
-      } else if (pbat < -50) {
-        flow_icon = ico_l;            // Maison -> Batterie (CHARGE)
-        flow_txt  = "CHARGE";
-        flow_col  = id(my_orange);
-      } else {
-        flow_icon = ico_lr;
-        flow_txt  = "VEILLE";
-        flow_col  = id(my_grey);
+      // --- Logique état BATTERIE / MAISON ---
+      if (isnan(pbat)) {
+            flow_icon = ico_pause;
+            flow_txt  = "---";
+            flow_col  = id(my_grey);
+      }
+      else if (pbat > 50) {
+            // Batterie -> Maison (DECHARGE)
+            flow_icon = ico_r;          // →
+            flow_txt  = "DECHARGE";
+            flow_col  = id(my_green);
+      }
+      else if (pbat < -50) {
+            // Maison -> Batterie (CHARGE)
+            flow_icon = ico_l;          // ←
+            flow_txt  = "CHARGE";
+            flow_col  = id(my_orange);
+      }
+      else {
+            flow_icon = ico_lr;         // veille
+            flow_txt  = "VEILLE";
+            flow_col  = id(my_grey);
       }
 
-      it.printf(flow_x - 27, flow_icon_y, id(font_mdi_medium), id(my_white),
-                TextAlign::CENTER, "%s", ico_batt);
-      it.printf(flow_x + 26, flow_icon_y, id(font_mdi_medium), id(my_white),
-                TextAlign::CENTER, "%s", ico_home);
-      it.printf(flow_x - 2, flow_icon_y, id(font_mdi_medium), flow_col,
-                TextAlign::CENTER, "%s", flow_icon);
-      it.printf(flow_x, flow_txt_y, id(verysm_boldfont), flow_col,
-                TextAlign::CENTER, "%s", flow_txt);
+      // --- Glyphe BATTERIE (gauche) ---
+      it.printf(
+            flow_x - 27,
+            flow_icon_y,
+            id(font_mdi_medium),
+            id(my_white),
+            TextAlign::CENTER,
+            "%s",
+            ico_batt
+      );
+
+      // --- Glyphe MAISON (droite) ---
+      it.printf(
+            flow_x + 26,
+            flow_icon_y,
+            id(font_mdi_medium),
+            id(my_white),
+            TextAlign::CENTER,
+            "%s",
+            ico_home
+      );
+
+      // --- Icône flux centrale ---
+      it.printf(
+            flow_x - 2,
+            flow_icon_y,
+            id(font_mdi_medium),
+            flow_col,
+            TextAlign::CENTER,
+            "%s",
+            flow_icon
+      );
+
+      // --- Texte état ---
+      it.printf(
+            flow_x,
+            flow_txt_y,
+            id(verysm_boldfont),
+            flow_col,
+            TextAlign::CENTER,
+            "%s",
+            flow_txt.c_str()
+      );
+
 
 # ==================================================
-# ====== TACHES PERIODIQUES ========================
+# ====== GESTION JOUR / NUIT / TOUCHSCREEN =========
 # ==================================================
 
 interval:
-  # Rétroéclairage : nuit / soir / jour, fin de réveil tactile
-  - interval: 10s
-    then:
-      - script.execute: apply_backlight
-
-  # Buffer du graphique (1 point toutes les 5 s)
-  - interval: 5s
+  - interval: 30s
     then:
       - lambda: |-
+          auto now = id(heure_locale).now();
+          if (!now.is_valid()) return;
+
+          uint32_t t = millis();
+
+          // Priorité au réveil tactile
+          if (id(touch_wake_until) > t) {
+            id(backlight).turn_on().set_brightness(0.3);
+            return;
+          }
+
+          int h = now.hour;
+
+          // Nuit profonde
+          if (h >= 23 || h < 6) {
+            id(backlight).turn_off();
+            return;
+          }
+
+          // Soir / matin (luminosité réduite), sinon plein pot
+          float brightness = (h >= 22 || h < 7) ? 0.15 : 1.0;
+          id(backlight).turn_on().set_brightness(brightness);
+
+  - interval: 10s
+    then:
+      - http_request.get:
+          url: ${shelly_em_url}
+          request_headers:
+            Content-Type: application/json
+          capture_response: true
+          max_response_buffer_size: 2000
+          on_response:
+            then:
+              - lambda: |-
+                    json::parse_json(body, [](JsonObject root) -> bool {
+
+                      const int IDX_EDF   = ${shelly_edf_index};
+                      const int IDX_SOLAR = ${shelly_solar_index};
+
+                      // ================= PUISSANCES =================
+
+                      if (root["emeters"][IDX_EDF]["power"].is<float>()) {
+                        float p_edf = root["emeters"][IDX_EDF]["power"].as<float>();
+                        id(edf_power) = p_edf;
+                        id(edf_power_sensor).publish_state(p_edf);
+                      } else {
+                        id(edf_power) = NAN;
+                      }
+
+                      if (root["emeters"][IDX_SOLAR]["power"].is<float>()) {
+                        float p_sol = root["emeters"][IDX_SOLAR]["power"].as<float>();
+                        id(solar_power) = p_sol;
+                        id(solar_power_sensor).publish_state(p_sol);
+                      } else {
+                        id(solar_power) = NAN;
+                      }
+
+                      // ================= TOTAUX =================
+
+                      if (root["emeters"][IDX_EDF]["total"].is<float>()) {
+                        float edf_kwh = root["emeters"][IDX_EDF]["total"].as<float>() / 1000.0f;
+                        id(edf_total) = edf_kwh;
+                        id(edf_total_sensor).publish_state(edf_kwh);
+                      }
+
+                      if (root["emeters"][IDX_SOLAR]["total"].is<float>()) {
+                        float sol_kwh = root["emeters"][IDX_SOLAR]["total"].as<float>() / 1000.0f;
+                        id(solar_total) = sol_kwh;
+                        id(solar_total_sensor).publish_state(sol_kwh);
+                      }
+
+                      return true;
+                    });
+
+              - script.execute: update_ui_values
+
+
+  - interval: 1s
+    then:
+      - lambda: |-
+          // ================== BUFFER GRAPHIQUE ==================
           int i = id(g_idx);
 
           float solar = id(solar_power_sensor).state;
           float edf   = id(edf_power_sensor).state;
           float batt  = id(batt_power_total).state;
 
-          id(g_solar)[i]    = isnan(solar) ? 0.0f : std::max(solar, 0.0f);
-          id(g_edf_pos)[i]  = (!isnan(edf) && edf > 0) ? edf : 0.0f;
-          id(g_edf_neg)[i]  = (!isnan(edf) && edf < 0) ? -edf : 0.0f;
-          id(g_batt_pos)[i] = (!isnan(batt) && batt > 0) ? batt : 0.0f;
-          id(g_batt_neg)[i] = (!isnan(batt) && batt < 0) ? -batt : 0.0f;
+          id(g_solar)[i]    = isnan(solar) ? 0.0f : fmaxf(solar, 0.0f);
+          id(g_edf_pos)[i]  = (edf > 0) ? edf : 0;
+          id(g_edf_neg)[i]  = (edf < 0) ? -edf : 0;
+          id(g_batt_pos)[i] = (batt > 0) ? batt : 0;
+          id(g_batt_neg)[i] = (batt < 0) ? -batt : 0;
 
-          id(g_idx) = (i + 1) % 190;
+          id(g_idx) = (i + 1) % 120;
 
-  # Retour automatique à la page 1 après 20 s sans toucher
-  - interval: 1s
+          // ================== TIMEOUT PAGE GRAPHIQUE ==================
+          if (id(ui_page) == 1) {
+            if (millis() - id(last_touch_ms) > 20000) {
+              id(ui_page) = 0;
+            }
+          }
+  - interval: 60s
     then:
       - lambda: |-
-          if (id(ui_page) == 1 && (millis() - id(last_touch_ms)) > 20000) {
-            id(ui_page) = 0;
-          }
+          auto now = id(heure_locale).now();
+          if (!now.is_valid()) return;
 
-# ==================================================
-# ====== PRESENCE BLUETOOTH ========================
-# ==================================================
-# Scan passif et à faible cycle : le WiFi et le BLE partagent la même radio.
-# Les capteurs ble_presence sont déclarés dans le bloc binary_sensor plus haut.
-esp32_ble_tracker:
-  scan_parameters:
-    interval: 1100ms
-    window: 300ms
-    active: false
+          if (now.hour == 0 && now.minute == 0) {
+            id(f1atb_power_max_day) = 0;
+          }

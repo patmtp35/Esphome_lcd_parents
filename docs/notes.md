@@ -1,5 +1,7 @@
 Notes techniques
 
+Les notes ci-dessous concernent surtout la version Home Assistant (`Lcd_parents_HA.yaml`). La version autonome (`Lcd_parents.yaml`) lit ses données en MQTT / HTTP, sans Home Assistant.
+
 ## Données / unités
 - F1ATB : `Duree_Triac` (et l'entité HA « durée équivalente ») est en **heures** équivalentes pleine puissance. L'ancienne version divisait par 60 en croyant avoir des secondes.
 - F1ATB : la voie « T » correspond à la voie solaire du Shelly EM (les totaux concordent). La « puissance max du jour » affichée vient donc de la puissance solaire, remise à zéro à minuit.
