@@ -2,6 +2,9 @@
 
 # 📟 ESPHome – Afficheur Énergie & Batterie (Shelly / F1ATB / MS-A2)
 
+> 🆕 **Nouvelle version disponible (v5.1.0) : [`Lcd_parents_HA.yaml`](esphome/Lcd_parents_HA.yaml)**, qui lit ses données depuis **Home Assistant**.
+> La version autonome (sans Home Assistant), [`Lcd_parents.yaml`](esphome/Lcd_parents.yaml), reste disponible et maintenue. [Comparer les deux versions ↓](#-deux-versions-deux-façons-dalimenter-lécran)
+
 Afficheur ESPHome sur écran LCD résistif 2.8" **320 x 240 (CYD, ESP32-2432S028R)** en portrait. Il affiche en temps réel la production solaire, la consommation EDF, les flux batterie ↔ maison, le SOC de la batterie (MS-A2), le routeur d'énergie F1ATB, la météo, et des graphiques historiques en page 2.
 
 ## 🔀 Deux versions, deux façons d'alimenter l'écran
